@@ -55,8 +55,19 @@ namespace PokemonGame
 
         public const float critRate = (float)(1.0 / 16.0);
 
-        public Pokemon(string name, int specieId, Stats baseStats, PokemonType[] types) : base(name, specieId, baseStats, types)
+        public Pokemon(int id, string name, PokemonType[] types, Move[] moveSet, int level, int health, int specieId, Stats baseStats, Ability ability, int xp = 0, ItemInterface assignedItem = null, Trainer trainer = null) : base(name, specieId, baseStats, types)
         {
+
+            this.id = id;
+            this.moves = moveSet;
+            this.level = level;
+            this.health = health;
+            this.maxHealth = health;
+            this.ability = ability;
+            this.xp = xp;
+            this.assignedItem = assignedItem;
+            this.trainer = trainer;
+
             int min = 0;
             int max = 31;
             IV = new StatStages
@@ -175,7 +186,7 @@ namespace PokemonGame
 
         public void SetHealth(int newHealth)
         {
-            this.health = newHealth;
+            this.health = Mathf.Clamp(newHealth, 0, maxHealth);
         }
         public void SetLevel(int newLevel)
         {
@@ -329,7 +340,7 @@ namespace PokemonGame
         */
         public Move GetHighestMoveEffectiveness(Pokemon target, Field context)
         {
-            double[] effectivenesses = { };
+            double[] effectivenesses = new double[moves.Length];
             int highestEffectivenessIndex = 0;
 
             for (int index = 0; index < moves.Length; ++index)

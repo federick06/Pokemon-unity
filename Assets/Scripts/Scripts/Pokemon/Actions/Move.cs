@@ -41,8 +41,15 @@ namespace PokemonGame
         }
 
         public Move(string name, PokemonType type, MoveTipology tipology,
-               int power, int accuracy, AfterAttackCallback afterAttack, int priority) : base()
+               int power, int accuracy, AfterAttackCallback afterAttack = null, int priority = 0) : base()
         {
+            this.name = name;
+            this.type = type;
+            this.tipology = tipology;
+            this.power = power;
+            this.accuracy = accuracy;
+            this.afterAttack = afterAttack;
+            this.priority = priority;
         }
 
         public string GetName() { return name; }

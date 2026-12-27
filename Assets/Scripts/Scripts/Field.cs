@@ -1,6 +1,5 @@
 using System;
 using System.Collections.Generic;
-using UnityEngine.Experimental.AI;
 
 namespace PokemonGame
 {
@@ -258,7 +257,7 @@ namespace PokemonGame
         /*
             Raccoglie le azioni degli allenatori, ne determina l'ordine e le esegue.
         */
-        void Step()
+        public void Step()
         {
             Pokemon pokemon1 = trainer1.GetCurrentPokemon();
             Pokemon pokemon2 = trainer2.GetCurrentPokemon();

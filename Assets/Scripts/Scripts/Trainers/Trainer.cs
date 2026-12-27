@@ -50,7 +50,7 @@ namespace PokemonGame
         public string GetName() { return this.name; }
         public Pokemon[] GetTeam() { return this.team; }
         public Pokemon GetCurrentPokemon() { return this.team[this.currentPokemonIndex]; }
-        public Trainer[] getOpponents() { return this.opponents; }
+        public Trainer[] GetOpponents() { return this.opponents; }
 
         public void SetPokemon(Pokemon newPokemon, int index) { this.team[index] = newPokemon; }
         public void SetTeam(Pokemon[] newTeam) { this.team = newTeam; }
