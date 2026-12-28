@@ -1,23 +1,21 @@
-namespace PokemonGame {
+using System;
+using UnityEngine;
+
+namespace PokemonGame
+{
+    /*
+        Statistiche base di una specie.
+        Serializable permette a Unity di mostrarle nell'Inspector dentro l'asset Specie.
+    */
+    [Serializable]
     public class Stats
     {
-        private readonly int health;
-        private readonly int attack;
-        private readonly int specialAttack;
-        private readonly int defense;
-        private readonly int specialDefense;
-        private readonly int speed;
-
-        public Stats(int health, int attack, int specialAttack,
-                     int defense, int specialDefense, int speed)
-        {
-            this.health = health;
-            this.attack = attack;
-            this.specialAttack = specialAttack;
-            this.defense = defense;
-            this.specialDefense = specialDefense;
-            this.speed = speed;
-        }
+        [SerializeField] private int health;
+        [SerializeField] private int attack;
+        [SerializeField] private int specialAttack;
+        [SerializeField] private int defense;
+        [SerializeField] private int specialDefense;
+        [SerializeField] private int speed;
 
         public int GetHealth() { return this.health; }
         public int GetAttack() { return this.attack; }
@@ -27,4 +25,3 @@ namespace PokemonGame {
         public int GetSpeed() { return this.speed; }
     }
 }
-

@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Linq;
 using UnityEngine;
 
 namespace PokemonGame
@@ -51,6 +52,7 @@ namespace PokemonGame
         public Pokemon[] GetTeam() { return this.team; }
         public Pokemon GetCurrentPokemon() { return this.team[this.currentPokemonIndex]; }
         public Trainer[] GetOpponents() { return this.opponents; }
+        public List<ItemStruct> GetItems() { return this.items.Values.ToList(); } // trasforma tutti i valori del dictionary in una lista
 
         public void SetPokemon(Pokemon newPokemon, int index) { this.team[index] = newPokemon; }
         public void SetTeam(Pokemon[] newTeam) { this.team = newTeam; }

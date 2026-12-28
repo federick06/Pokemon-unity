@@ -1,3 +1,4 @@
+using System;
 using System.Collections.Generic;
 using UnityEngine;
 
@@ -36,8 +37,15 @@ namespace PokemonGame
         }
         public bool ShouldBeRemoved() { return durationLeft == 0; }
     };
-    public class Pokemon : Specie
+
+    /*
+        Un singolo esemplare, con la sua vita, il suo livello e le sue mosse.
+        Non eredita da Specie: un Pokémon HA una specie, non È una specie.
+        Così due Volcanion condividono lo stesso asset ma hanno vita e livello diversi.
+    */
+    public class Pokemon
     {
+        private readonly Specie specie;
         private readonly int id;
         private string nickname = "";
         private Move[] moves; // 4 max
@@ -55,10 +63,14 @@ namespace PokemonGame
 
         public const float critRate = (float)(1.0 / 16.0);
 
-        public Pokemon(int id, string name, PokemonType[] types, Move[] moveSet, int level, int health, int specieId, Stats baseStats, Ability ability, int xp = 0, ItemInterface assignedItem = null, Trainer trainer = null) : base(name, specieId, baseStats, types)
+        public Pokemon(int id, Specie specie, Move[] moveSet, int level, int health, Ability ability, int xp = 0, ItemInterface assignedItem = null, Trainer trainer = null)
         {
+            // Succede se ci si dimentica di trascinare l'asset nell'Inspector: meglio un errore chiaro subito
+            if (specie == null)
+                throw new ArgumentNullException(nameof(specie), $"Specie not assigned for the Pokemon with id {id}");
 
             this.id = id;
+            this.specie = specie;
             this.moves = moveSet;
             this.level = level;
             this.health = health;
@@ -68,48 +80,55 @@ namespace PokemonGame
             this.assignedItem = assignedItem;
             this.trainer = trainer;
 
-            int min = 0;
-            int max = 31;
+            // Gli IV sono casuali e rendono unico ogni esemplare.
+            // Con gli int, Random.Range esclude il massimo: il + 1 serve per poter ottenere 31.
+            const int min = 0;
+            const int max = 31;
             IV = new StatStages
             {
-                attack = UnityEngine.Random.Range(min, ++max),
-                specialAttack = UnityEngine.Random.Range(min, ++max),
-                defense = UnityEngine.Random.Range(min, ++max),
-                specialDefense = UnityEngine.Random.Range(min, ++max),
-                speed = UnityEngine.Random.Range(min, ++max)
+                attack = UnityEngine.Random.Range(min, max + 1),
+                specialAttack = UnityEngine.Random.Range(min, max + 1),
+                defense = UnityEngine.Random.Range(min, max + 1),
+                specialDefense = UnityEngine.Random.Range(min, max + 1),
+                speed = UnityEngine.Random.Range(min, max + 1)
             };
         }
 
         public int GetId() { return this.id; }
-        //public string GetName() { return this.name; }
+        public Specie GetSpecie() { return this.specie; }
+        public PokemonType[] GetTypes() { return this.specie.GetTypes(); }
+        public Stats GetBaseStats() { return this.specie.GetBaseStats(); }
+
+        // Il soprannome, se c'è, altrimenti il nome della specie
+        public string GetName() { return string.IsNullOrWhiteSpace(this.nickname) ? this.specie.GetSpecieName() : this.nickname; }
         public Move[] GetMoves() { return this.moves; }
         public int GetLevel() { return this.level; }
         public int GetHealth() { return this.health; }
         public int GetMaxHealth() { return this.maxHealth; }
         public int GetAttack()
         {
-            int attack = this.baseStats.GetAttack() + this.IV.attack + this.EV.attack;
+            int attack = GetBaseStats().GetAttack() + this.IV.attack + this.EV.attack;
             return (int)(attack * this.GetStatusMultiplier(BattleStat.Attack));
         }
         public int GetSpecialAttack()
         {
-            int specialAttack = this.baseStats.GetSpecialAttack() + this.IV.specialAttack + this.EV.specialAttack;
+            int specialAttack = GetBaseStats().GetSpecialAttack() + this.IV.specialAttack + this.EV.specialAttack;
             return (int)(specialAttack * this.GetStatusMultiplier(BattleStat.SpecialAttack));
         }
         public int GetDefense()
         {
-            int defense = this.baseStats.GetDefense() + this.IV.defense + this.EV.defense;
+            int defense = GetBaseStats().GetDefense() + this.IV.defense + this.EV.defense;
             return (int)(defense * this.GetStatusMultiplier(BattleStat.Defense));
         }
         public int GetSpecialDefense()
         {
-            int specialDefense = this.baseStats.GetSpecialDefense() + this.IV.specialDefense + this.EV.specialDefense;
+            int specialDefense = GetBaseStats().GetSpecialDefense() + this.IV.specialDefense + this.EV.specialDefense;
             return (int)(specialDefense * this.GetStatusMultiplier(BattleStat.SpecialDefense));
         }
 
         public int GetSpeed()
         {
-            int speed = this.baseStats.GetSpeed() + this.IV.speed + this.EV.speed;
+            int speed = GetBaseStats().GetSpeed() + this.IV.speed + this.EV.speed;
             return (int)(speed * this.GetStatusMultiplier(BattleStat.Speed));
         }
 
@@ -192,9 +211,9 @@ namespace PokemonGame
         {
             this.level = newLevel;
         }
-        public void SetName(string newName)
+        public void SetNickname(string newNickname)
         {
-            this.nickname = newName;
+            this.nickname = newNickname;
         }
         public void SetMove(Move newMove, int index)
         {
@@ -253,24 +272,21 @@ namespace PokemonGame
 
         public void Step(Field context)
         {
-            // Riduce la durata degli status finiti e rimuove quelli scaduti.
+            // Riduce la durata degli status
             statuses.ForEach((ActiveStatus activeStatus) => {
 
                 if (activeStatus.durationLeft > 0) --activeStatus.durationLeft; // Una durata negativa indica uno status permanente.
-                if (activeStatus.ShouldBeRemoved())
-                {
-                    //activeStatus.status.onRemove();
-                    statuses.Remove(activeStatus);
-                }
             });
+
+            //rimuove gli status scaduti
+            statuses.RemoveAll((ActiveStatus activeStatus) => activeStatus.ShouldBeRemoved());
+
         }
 
         public void OnSwitch()
         {
-            statuses.ForEach((ActiveStatus activeStatus) => {
-
-                if (!activeStatus.status.GetIsPersistent()) statuses.Remove(activeStatus);
-            });
+            //Rimuove gli status che non devono rimanere dopo lo switch
+            statuses.RemoveAll((ActiveStatus activeStatus) => !activeStatus.status.GetIsPersistent());
         }
 
         /*
@@ -299,7 +315,7 @@ namespace PokemonGame
                 }
 
                 string prefix = trainer is PlayerTrainer ? "" : "The foe's ";
-                Debug.Log($"{prefix}{name} fainted");
+                Debug.Log($"{prefix}{GetName()} fainted");
                 return true;
             }
             return false;
@@ -313,12 +329,12 @@ namespace PokemonGame
             int accuracyRoll = UnityEngine.Random.Range(0, 100);
             if (accuracyRoll >= move.GetAccuracy())
             {
-                Debug.Log($"{name}'s {move.GetName()} missed!");
+                Debug.Log($"{GetName()}'s {move.GetName()} missed!");
                 return false;
             }
-            Debug.Log($"{name} used {move.GetName()}!");
+            Debug.Log($"{GetName()} used {move.GetName()}!");
 
-            double effectiveness = move.EvaluateTypeEffectiveness(this.types, target.GetTypes(), context);
+            double effectiveness = move.EvaluateTypeEffectiveness(this.specie.GetTypes(), target.GetTypes(), context);
             if (effectiveness == 0 || move.GetPower() > 0)
             {
                 move.ActivationNotification(target, effectiveness);
@@ -345,7 +361,7 @@ namespace PokemonGame
 
             for (int index = 0; index < moves.Length; ++index)
             {
-                double effectiveness = moves[index].EvaluateTypeEffectiveness(types, target.GetTypes(), context);
+                double effectiveness = moves[index].EvaluateTypeEffectiveness(this.specie.GetTypes(), target.GetTypes(), context);
                 effectivenesses[index] = effectiveness;
                 if (effectiveness > effectivenesses[highestEffectivenessIndex])
                 {
@@ -363,14 +379,14 @@ namespace PokemonGame
         {
             int highestIndex = 0;
 
-            for (int index = 1; index < moves.Length; ++index)
+            for (int index = 1; index < this.moves.Length; ++index)
             {
-                if (moves[index].GetPower() > moves[highestIndex].GetPower())
+                if (moves[index].GetPower() > this.moves[highestIndex].GetPower())
                 {
                     highestIndex = index;
                 }
             }
-            return moves[highestIndex];
+            return this.moves[highestIndex];
         }
 
         /*
@@ -378,7 +394,7 @@ namespace PokemonGame
         */
         void PrintMoves()
         {
-            Debug.Log($"Moves for {name}");
+            Debug.Log($"Moves for {GetName()}");
             for (int i = 0; i < moves.Length; ++i)
             {
                 Move move = moves[i];

@@ -56,7 +56,7 @@ namespace PokemonGame
         private int turn = 0;
         private Trainer trainer1;
         private Trainer trainer2;
-        private Weather weather = null;
+        private ActiveWeather activeWeather = null; // null = nessun meteo in corso
         private ActionUser currentAction;
 
         /*
@@ -134,7 +134,9 @@ namespace PokemonGame
 
         public void SetWeather(Weather newWeather)
         {
-            this.weather = newWeather;
+            // Un ActiveWeather nuovo riparte sempre dalla durata piena.
+            // Passare null toglie il meteo.
+            this.activeWeather = newWeather == null ? null : new ActiveWeather(newWeather);
         }
 
         public void DispatchEvent(BattleEvent battleEvent)
@@ -238,10 +240,7 @@ namespace PokemonGame
                 DispatchForOwner(otherPokemonEvent.source, otherPokemonEvent.target, otherPokemonEvent);
             }
 
-            if (weather != null)
-            {
-                weather.OnEvent(this, battleEvent);
-            }
+            activeWeather?.GetWeather().OnEvent(this, battleEvent);
 
         }
 
@@ -284,6 +283,24 @@ namespace PokemonGame
 
             SetCurrentAction(null);
             DispatchEvent(new BattleEvent(TriggerTiming.AFTER_TURN, trainer1.GetCurrentPokemon(), trainer2.GetCurrentPokemon()));
+
+            // Dopo gli effetti di fine turno, così il meteo agisce anche nel suo ultimo turno
+            StepWeather();
+        }
+
+        /*
+            Consuma un turno del meteo e lo toglie quando è finito.
+        */
+        private void StepWeather()
+        {
+            if (activeWeather == null) return;
+
+            activeWeather.Step();
+            if (activeWeather.IsOver())
+            {
+                UnityEngine.Debug.Log($"{activeWeather.GetWeather().GetName()} ended");
+                activeWeather = null;
+            }
         }
 
 

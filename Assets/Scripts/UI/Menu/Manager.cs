@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using System.Linq;
 using UnityEngine;
 
@@ -7,97 +8,57 @@ namespace PokemonGame.UI
     public class Manager : MonoBehaviour
     {
         // Start is called once before the first execution of Update after the MonoBehaviour is created
-        //SerializeField indica ceh devo trascinare qualcosa direttamente dall'editor
-        [SerializeField] private Transform movesPanel;
+        //SerializeField indica che devo trascinare qualcosa direttamente dall'editor
         [SerializeField] private Transform actionPanel;
-        [SerializeField] private DrawMoves drawMoves;
-        [SerializeField] private DrawTeam drawTeam;
-        [SerializeField] private DrawMoves drawItems;
+        [SerializeField] private PokemonUI Pokemon;
+
+
+        // Asset delle specie, da trascinare dall'Inspector.
+        // Provvisorio: più avanti la squadra starà in un asset dell'allenatore.
+        [SerializeField] private Specie volcanionData;
+        [SerializeField] private Specie bulbasaurData;
+        [SerializeField] private Specie dreepyData;
+
+        [SerializeField] private PokemonType fire;
+        [SerializeField] private PokemonType water;
+        [SerializeField] private PokemonType poison;
+        [SerializeField] private PokemonType grass;
+        [SerializeField] private PokemonType dragon;
+        [SerializeField] private PokemonType ghost;
+        [SerializeField] private PokemonType normal;
+        [SerializeField] private PokemonType fighting;
+        [SerializeField] private PokemonType ground;
+        [SerializeField] private PokemonType rock;
+        [SerializeField] private PokemonType electric;
+
+        // Asset dei meteo: effetto, durata e messaggio si cambiano dall'Inspector
+        [SerializeField] private Weather rain;
+        [SerializeField] private Weather sandStorm;
+
+        // questi si trovano da soli in Awake
+        private MovesPanel movesPanel;
+        private TeamPanel teamPanel;
+        private ItemPanel itemPanel;
+
 
         Field field = new Field();
         PlayerTrainer trainer1;
         AITrainer trainer2;
 
 
+        void Awake()
+        {
+            // Include: li trova anche se nella scena sono disattivati
+            movesPanel = FindAnyObjectByType<MovesPanel>(FindObjectsInactive.Include);
+            teamPanel = FindAnyObjectByType<TeamPanel>(FindObjectsInactive.Include);
+            itemPanel = FindAnyObjectByType<ItemPanel>(FindObjectsInactive.Include);
+            movesPanel.Hide();
+            teamPanel.Hide();
+            itemPanel.Hide();
+        }
+
         void Start()
         {
-            movesPanel.gameObject.SetActive(false);
-
-            PokemonType fire = new PokemonType("Fire", 1);
-            PokemonType water = new PokemonType("Water", 2);
-            PokemonType poison = new PokemonType("Poison", 3);
-            PokemonType grass = new PokemonType("Grass", 4);
-            PokemonType dragon = new PokemonType("Dragon", 5);
-            PokemonType ghost = new PokemonType("Ghost", 6);
-            PokemonType normal = new PokemonType("Normal", 7);
-            PokemonType fighting = new PokemonType("Fighting", 8);
-            PokemonType ground = new PokemonType("Ground", 9);
-            PokemonType rock = new PokemonType("Rock", 10);
-            PokemonType electric = new PokemonType("Electric", 11);
-
-            fire.SetWeaknesses(new int[] { 2, 9, 10 });
-            water.SetWeaknesses(new int[] { 4, 11 });
-            grass.SetWeaknesses(new int[] { 1, 3 });
-            poison.SetWeaknesses(new int[] { 9 });
-            ground.SetWeaknesses(new int[] { 2, 4 });
-            rock.SetWeaknesses(new int[] { 2, 4, 8, 9 });
-            dragon.SetWeaknesses(new int[] { 5 });
-            ghost.SetWeaknesses(new int[] { 6 });
-            normal.SetWeaknesses(new int[] { 8 });
-            electric.SetWeaknesses(new int[] { 9 });
-
-            fire.SetStrengths(new int[] { 1, 4 });
-            water.SetStrengths(new int[] { 1, 2 });
-            grass.SetStrengths(new int[] { 2, 9 });
-            poison.SetStrengths(new int[] { 3, 4, 8 });
-            fighting.SetStrengths(new int[] { 10 });
-            ground.SetStrengths(new int[] { 3, 10 });
-            rock.SetStrengths(new int[] { 1, 3, 7 });
-            dragon.SetStrengths(new int[] { 1, 2, 4 });
-            ghost.SetStrengths(new int[] { 3 });
-            normal.SetStrengths(new int[] { });
-            electric.SetStrengths(new int[] { 2 });
-
-            ghost.SetImmunities(new int[] { 7, 8 });
-            normal.SetImmunities(new int[] { 6 });
-
-            Weather rain = new Weather(
-                "Rain", 5,
-                (Field field, BattleEvent battleEvent) => {
-                    var move = battleEvent.action as Move;
-                    if (move == null || battleEvent.source == null || battleEvent.target == null ||
-                        battleEvent.damage == null)
-                        return false;
-
-                    if (move.GetType().GetCode() == water.GetCode())
-                        battleEvent.damage = (int)(battleEvent.damage * 1.5); // potenzia le mosse ti tipo acqua
-                    if (move.GetType().GetCode() == fire.GetCode())
-                        battleEvent.damage = (int)(battleEvent.damage / 1.5); // depotenzia le mosse di tipo fuoco
-                    return true;
-                }, TriggerTiming.BEFORE_PLAYER_MOVE, ""
-            );
-
-            Weather sandStorm = new Weather(
-                "Sandstorm", 5,
-                (Field field, BattleEvent battleEvent) => {
-                    foreach (PokemonGame.Pokemon activePokemon in field.GetCurrentPokemons())
-                    {
-                        if (activePokemon.GetHealth() <= 0)
-                            continue;
-
-                        int[] immuneCodes = { ground.GetCode(), rock.GetCode() };
-                        bool isImmune = activePokemon.GetTypes().Any((PokemonType type) => immuneCodes.Contains(type.GetCode()));
-
-                        if (isImmune)
-                            continue;
-
-                        int damage = Mathf.Max(1, activePokemon.GetMaxHealth() / 16);
-                        activePokemon.Damage(damage, field);
-                    }
-                    return true;
-                },
-                TriggerTiming.AFTER_TURN, "the sand storm damages the pokemons"
-            );
 
             // abilities
             Ability intimidate = new Ability(
@@ -199,12 +160,10 @@ namespace PokemonGame.UI
             Move[] bulbasaurMoves = { vineWhip, poisonSting, tackle, shadowBall };
             Move[] dreepyMoves = { shadowBall, tackle, flamethrower, hydroPump };
 
-            PokemonGame.Pokemon volcanion = new PokemonGame.Pokemon(1, "Volcanion", new[] { fire, water }, volcanionMoves, 5, 100, 721,
-                          new Stats(100, 70, 30, 30, 30, 70), null);
-            PokemonGame.Pokemon bulbasaur = new PokemonGame.Pokemon(2, "Bulbasaur", new[] { grass, poison }, bulbasaurMoves, 5, 100, 1,
-                          new Stats(100, 60, 60, 40, 40, 60), null);
-            PokemonGame.Pokemon dreepy = new PokemonGame.Pokemon(3, "Dreepy", new[] { dragon, ghost }, dreepyMoves, 5, 100, 885,
-                       new Stats(100, 60, 60, 40, 40, 60), null);
+            // id, specie, tipi, mosse, livello, vita, abilità (assegnata sotto)
+            var volcanion = new Pokemon(1, volcanionData, volcanionMoves, 5, 100, null);
+            var bulbasaur = new Pokemon(2, bulbasaurData, bulbasaurMoves, 5, 100, null);
+            var dreepy = new Pokemon(3, dreepyData, dreepyMoves, 5, 100, null);
 
             volcanion.SetAbility(intimidate);
             bulbasaur.SetAbility(sandStream);
@@ -243,12 +202,41 @@ namespace PokemonGame.UI
 
         public void OnAttackClicked()
         {
-            drawMoves.DrawMovesButton(trainer1, PlayTurn);
+            actionPanel.gameObject.SetActive(false);
+            movesPanel.Show(trainer1.GetCurrentPokemon().GetMoves(),
+                index => OnActionSelected(trainer1.SelectMove(index), movesPanel.Hide));
         }
 
         public void OnSwitchClicked()
         {
-            drawTeam.DrawTeamButton(trainer1, PlayTurn);
+            Pokemon[] team = trainer1.GetTeam();
+            actionPanel.gameObject.SetActive(false);
+            teamPanel.Show(team,
+                index => OnActionSelected(trainer1.SelectSwitch(team[index].GetId()), teamPanel.Hide));
+
+        }
+
+        public void OnInventoryClicked()
+        {
+            List<ItemStruct> items = trainer1.GetItems();
+            actionPanel.gameObject.SetActive(false);
+            itemPanel.Show(items,
+                index => OnActionSelected(trainer1.SelectItem(items[index].item.GetId()), itemPanel.Hide));
+
+        }
+
+        /*
+            Chiude il pannello ed esegue il turno, solo se la scelta è valida.
+        */
+        private void OnActionSelected(bool isValid, Action hidePanel)
+        {
+            if (!isValid) return;
+
+            hidePanel();
+            actionPanel.gameObject.SetActive(true);
+
+            PlayTurn();
+
         }
 
         public void PlayTurn()
