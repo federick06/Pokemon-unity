@@ -10,7 +10,8 @@ namespace PokemonGame.UI
         // Start is called once before the first execution of Update after the MonoBehaviour is created
         //SerializeField indica che devo trascinare qualcosa direttamente dall'editor
         [SerializeField] private Transform actionPanel;
-        [SerializeField] private PokemonUI Pokemon;
+        [SerializeField] private PokemonUI playerUI;
+        [SerializeField] private PokemonUI enemyUI;
 
 
         // Asset delle specie, da trascinare dall'Inspector.
@@ -196,9 +197,14 @@ namespace PokemonGame.UI
             field.StartBattle(); // triggera gli eventi di switch in
                                  //printPokemonInfo(trainer1.GetTeam().First());
                                  //printPokemonInfo(trainer2.GetTeam().First());
+            this.RefreshField();
         }
 
-
+        public void RefreshField()
+        {
+            playerUI.SetPokemon(trainer1.GetCurrentPokemon());
+            enemyUI.SetPokemon(trainer2.GetCurrentPokemon());
+        }
 
         public void OnAttackClicked()
         {
@@ -241,6 +247,7 @@ namespace PokemonGame.UI
 
         public void PlayTurn()
         {
+            this.RefreshField();
             field.Step(); // attaccano tutti e due
 
             PokemonGame.Pokemon mine = trainer1.GetCurrentPokemon();
